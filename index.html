@@ -1,0 +1,1945 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>전화번호부</title>
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --surface: #ffffff;
+      --surface-sub: #f1f5f9;
+      --border: #e2e8f0;
+      --border-strong: #cbd5e1;
+      --text-main: #0f172a;
+      --text-body: #334155;
+      --text-muted: #64748b;
+      --primary: #1d4ed8;
+      --primary-hover: #1e40af;
+      --primary-soft: #eff6ff;
+      --pin-amber: #d97706;
+      --pin-bg: #fffbeb;
+      --danger: #dc2626;
+      --danger-soft: #fef2f2;
+      --hl-bg: #fef08a;
+      --success: #059669;
+      --success-soft: #ecfdf5;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", sans-serif;
+      background-color: var(--bg);
+      color: var(--text-main);
+      line-height: 1.45;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .container {
+      max-width: 880px;
+      margin: 0 auto;
+      padding: 20px 16px 48px;
+    }
+
+    /* 상단 헤더 */
+    .header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .header-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .title {
+      font-size: 22px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      color: var(--text-main);
+    }
+
+    .badge {
+      font-size: 12px;
+      font-weight: 600;
+      padding: 3px 9px;
+      border-radius: 6px;
+      background: var(--surface-sub);
+      color: var(--text-body);
+    }
+
+    .badge.pinned-mode {
+      background: var(--pin-bg);
+      color: var(--pin-amber);
+      border: 1px solid #fde68a;
+    }
+
+    .badge.admin-mode {
+      background: var(--primary-soft);
+      color: var(--primary);
+      border: 1px solid #bfdbfe;
+    }
+
+    .sync-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 11.5px;
+      font-weight: 600;
+      padding: 3px 8px;
+      border-radius: 999px;
+      background: var(--surface-sub);
+      color: var(--text-muted);
+    }
+
+    .sync-pill.online {
+      background: var(--success-soft);
+      color: var(--success);
+    }
+
+    .sync-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: currentColor;
+    }
+
+    .header-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+    }
+
+    /* 버튼 공통 */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      padding: 7px 12px;
+      font-size: 13px;
+      font-weight: 600;
+      border-radius: 9px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text-body);
+      cursor: pointer;
+      transition: background-color 0.15s, border-color 0.15s, color 0.15s;
+      user-select: none;
+    }
+
+    .btn:hover {
+      background: var(--surface-sub);
+      border-color: var(--border-strong);
+      color: var(--text-main);
+    }
+
+    .btn-primary {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #ffffff;
+    }
+
+    .btn-primary:hover {
+      background: var(--primary-hover);
+      border-color: var(--primary-hover);
+      color: #ffffff;
+    }
+
+    .btn-danger {
+      color: var(--danger);
+      border-color: #fecaca;
+      background: var(--danger-soft);
+    }
+
+    .btn-danger:hover {
+      background: #fee2e2;
+    }
+
+    .btn-admin-active {
+      background: #0f172a;
+      border-color: #0f172a;
+      color: #ffffff;
+    }
+
+    .btn-admin-active:hover {
+      background: #1e293b;
+      border-color: #1e293b;
+      color: #ffffff;
+    }
+
+    .btn-sm {
+      padding: 4px 8px;
+      font-size: 12px;
+      border-radius: 6px;
+    }
+
+    /* 검색 박스 */
+    .search-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 12px 14px;
+      margin-bottom: 14px;
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03);
+    }
+
+    .search-wrap {
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+
+    .search-icon {
+      position: absolute;
+      left: 13px;
+      width: 18px;
+      height: 18px;
+      color: #94a3b8;
+      pointer-events: none;
+    }
+
+    .search-input {
+      width: 100%;
+      padding: 10px 68px 10px 40px;
+      font-size: 15px;
+      color: var(--text-main);
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      outline: none;
+      transition: border-color 0.15s, box-shadow 0.15s, background-color 0.15s;
+    }
+
+    .search-input::placeholder {
+      color: #94a3b8;
+    }
+
+    .search-input:focus {
+      background: var(--surface);
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(29, 78, 216, 0.12);
+    }
+
+    .search-right {
+      position: absolute;
+      right: 10px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .clear-btn {
+      border: none;
+      background: #e2e8f0;
+      color: var(--text-body);
+      font-size: 11px;
+      font-weight: 600;
+      padding: 3px 7px;
+      border-radius: 6px;
+      cursor: pointer;
+    }
+
+    .clear-btn:hover {
+      background: #cbd5e1;
+    }
+
+    .kbd-hint {
+      font-size: 11px;
+      font-weight: 600;
+      color: #94a3b8;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      padding: 1px 6px;
+      border-radius: 5px;
+    }
+
+    .status-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-top: 8px;
+      padding: 0 2px;
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    /* 빠른 인라인 추가 바 */
+    .quick-add-panel {
+      display: none;
+      background: var(--surface);
+      border: 1px solid #bfdbfe;
+      border-radius: 14px;
+      padding: 14px;
+      margin-bottom: 14px;
+      box-shadow: 0 2px 6px rgba(29, 78, 216, 0.06);
+    }
+
+    .quick-add-panel.open {
+      display: block;
+    }
+
+    .quick-add-title {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--primary);
+      margin-bottom: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .quick-add-grid {
+      display: grid;
+      grid-template-columns: 1.2fr 1.1fr 0.9fr 1fr;
+      gap: 8px;
+    }
+
+    .input-field {
+      width: 100%;
+      padding: 8px 10px;
+      font-size: 13px;
+      border: 1px solid var(--border-strong);
+      border-radius: 8px;
+      background: var(--bg);
+      color: var(--text-main);
+      outline: none;
+    }
+
+    .input-field:focus {
+      background: var(--surface);
+      border-color: var(--primary);
+    }
+
+    .quick-add-footer {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-top: 10px;
+    }
+
+    .checkbox-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--text-body);
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .checkbox-label input[type="checkbox"] {
+      width: 15px;
+      height: 15px;
+      accent-color: var(--primary);
+      cursor: pointer;
+    }
+
+    /* 리스트 테이블 카드 */
+    .table-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      overflow: hidden;
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03);
+    }
+
+    .table-scroll {
+      width: 100%;
+      overflow-x: auto;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      text-align: left;
+    }
+
+    thead th {
+      background: var(--surface-sub);
+      border-bottom: 1px solid var(--border);
+      padding: 9px 10px;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-muted);
+      white-space: nowrap;
+    }
+
+    thead th:first-child {
+      padding-left: 18px;
+    }
+
+    thead th.num-col {
+      text-align: right;
+      padding-right: 12px;
+    }
+
+    thead th.act-col {
+      text-align: right;
+      padding-right: 14px;
+      width: 108px;
+    }
+
+    tbody tr {
+      border-bottom: 1px solid #f1f5f9;
+      transition: background-color 0.12s;
+    }
+
+    tbody tr:last-child {
+      border-bottom: none;
+    }
+
+    tbody tr:hover {
+      background-color: #f8fafc;
+    }
+
+    tbody tr.is-pinned {
+      background-color: #fffdf7;
+    }
+
+    tbody tr.is-pinned:hover {
+      background-color: #fef9e7;
+    }
+
+    td {
+      padding: 9px 10px;
+      vertical-align: middle;
+    }
+
+    td:first-child {
+      padding-left: 18px;
+    }
+
+    /* 핵심 4열 타이포그래피 위계 */
+    .col-dept {
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--text-main);
+    }
+
+    .pin-dot {
+      display: inline-block;
+      color: var(--pin-amber);
+      font-size: 12px;
+      margin-right: 4px;
+    }
+
+    .col-role {
+      font-size: 14px;
+      font-weight: 400;
+      color: var(--text-body);
+    }
+
+    .col-name {
+      font-size: 13px;
+      font-weight: 400;
+      color: #64748b;
+    }
+
+    .col-phone {
+      text-align: right;
+      padding-right: 16px;
+      white-space: nowrap;
+    }
+
+    body.is-admin .col-phone {
+      padding-right: 12px;
+    }
+
+    .phone-text {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-variant-numeric: tabular-nums;
+      font-size: 16.5px;
+      font-weight: 700;
+      color: #1d4ed8;
+      letter-spacing: -0.01em;
+    }
+
+    /* 행 우측 관리 아이콘 */
+    .col-actions {
+      text-align: right;
+      padding-right: 12px;
+      white-space: nowrap;
+    }
+
+    .row-actions {
+      display: inline-flex;
+      align-items: center;
+      gap: 2px;
+      opacity: 0.45;
+      transition: opacity 0.15s;
+    }
+
+    tbody tr:hover .row-actions,
+    tbody tr:focus-within .row-actions {
+      opacity: 1;
+    }
+
+    .icon-btn {
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      padding: 4px 5px;
+      border-radius: 6px;
+      font-size: 12px;
+      cursor: pointer;
+      line-height: 1;
+    }
+
+    .icon-btn:hover {
+      background: #e2e8f0;
+      color: var(--text-main);
+    }
+
+    .icon-btn.pinned {
+      color: var(--pin-amber);
+      opacity: 1;
+    }
+
+    .icon-btn.del:hover {
+      background: #fee2e2;
+      color: var(--danger);
+    }
+
+    /* 인라인 수정 행 */
+    .edit-row td {
+      background: #eff6ff;
+      padding: 8px 6px;
+    }
+
+    .edit-row td:first-child {
+      padding-left: 14px;
+    }
+
+    .edit-input {
+      width: 100%;
+      padding: 6px 8px;
+      font-size: 13px;
+      border: 1px solid #93c5fd;
+      border-radius: 6px;
+      background: #ffffff;
+      color: var(--text-main);
+    }
+
+    .edit-input.phone-edit {
+      text-align: right;
+      font-weight: 700;
+      color: var(--primary);
+    }
+
+    mark.hl {
+      background-color: var(--hl-bg);
+      color: inherit;
+      padding: 0 2px;
+      border-radius: 3px;
+    }
+
+    .empty-box {
+      padding: 44px 16px;
+      text-align: center;
+      color: var(--text-muted);
+      font-size: 14px;
+    }
+
+    .empty-sub {
+      font-size: 12px;
+      color: #94a3b8;
+      margin-top: 4px;
+    }
+
+    /* 모달 */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.45);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 50;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal {
+      background: var(--surface);
+      border-radius: 16px;
+      width: 100%;
+      max-width: 680px;
+      max-height: 90vh;
+      display: flex;
+      flex-direction: column;
+      box-shadow: 0 20px 25px -5px rgba(15, 23, 42, 0.15);
+      overflow: hidden;
+    }
+
+    .modal-header {
+      padding: 14px 18px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .modal-title {
+      font-size: 16px;
+      font-weight: 700;
+    }
+
+    .modal-body {
+      padding: 16px 18px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .modal-desc {
+      font-size: 13px;
+      color: var(--text-body);
+      background: var(--bg);
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+    }
+
+    .error-msg {
+      font-size: 12.5px;
+      color: var(--danger);
+      font-weight: 600;
+      margin-top: 6px;
+    }
+
+    .paste-area {
+      width: 100%;
+      min-height: 130px;
+      padding: 10px 12px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 13px;
+      border: 1px solid var(--border-strong);
+      border-radius: 10px;
+      resize: vertical;
+      outline: none;
+    }
+
+    .paste-area:focus {
+      border-color: var(--primary);
+    }
+
+    .preview-box {
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      max-height: 200px;
+      overflow-y: auto;
+    }
+
+    .preview-box table th,
+    .preview-box table td {
+      padding: 6px 10px;
+      font-size: 12.5px;
+    }
+
+    .modal-footer {
+      padding: 12px 18px;
+      border-top: 1px solid var(--border);
+      background: var(--bg);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    @media (max-width: 640px) {
+      .quick-add-grid {
+        grid-template-columns: 1fr 1fr;
+      }
+      thead th:first-child,
+      td:first-child {
+        padding-left: 12px;
+      }
+      .phone-text {
+        font-size: 15.5px;
+      }
+      .row-actions {
+        opacity: 1;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <!-- 헤더 -->
+    <header class="header">
+      <div class="header-left">
+        <h1 class="title">전화번호부</h1>
+        <span id="viewBadge" class="badge pinned-mode">우리병동 · 응급 핫라인</span>
+        <span id="syncStatusPill" class="sync-pill" title="데이터 동기화 상태">
+          <span class="sync-dot"></span>
+          <span id="syncStatusText">로컬 모드</span>
+        </span>
+      </div>
+
+      <div class="header-actions">
+        <!-- 관리자 전용 버튼 영역 -->
+        <div id="adminControls" class="header-actions hidden">
+          <button type="button" id="toggleAddBtn" class="btn btn-primary">+ 번호 추가</button>
+          <button type="button" id="openPasteModalBtn" class="btn">일괄 붙여넣기</button>
+          <button type="button" id="openCloudModalBtn" class="btn">클라우드 설정</button>
+        </div>
+        <!-- 관리자 인증 / 종료 토글 버튼 -->
+        <button type="button" id="adminToggleBtn" class="btn">관리자</button>
+      </div>
+    </header>
+
+    <!-- 검색 바 -->
+    <section class="search-card">
+      <div class="search-wrap">
+        <svg class="search-icon" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35m1.85-5.15a7 7 0 11-14 0 7 7 0 0114 0z" />
+        </svg>
+        <input
+          type="text"
+          id="searchInput"
+          class="search-input"
+          placeholder="검색"
+          autocomplete="off"
+          spellcheck="false"
+        />
+        <div class="search-right">
+          <button type="button" id="clearSearchBtn" class="clear-btn hidden">지우기</button>
+          <kbd id="kbdHint" class="kbd-hint">/</kbd>
+        </div>
+      </div>
+
+      <div class="status-bar">
+        <span id="countInfo">고정 핫라인 5건 표시 중</span>
+        <span id="guideInfo">검색어를 입력하면 전체 전화번호부에서 검색됩니다</span>
+      </div>
+    </section>
+
+    <!-- 인라인 빠른 번호 추가 패널 (관리자 전용) -->
+    <section id="quickAddPanel" class="quick-add-panel">
+      <div class="quick-add-title">
+        <span>새 번호 추가 (Enter 키로 연속 등록)</span>
+        <button type="button" id="closeAddBtn" class="btn btn-sm">닫기</button>
+      </div>
+      <form id="quickAddForm">
+        <div class="quick-add-grid">
+          <input type="text" id="addDept" class="input-field" placeholder="부서 (예: 순환기내과)" required />
+          <input type="text" id="addRole" class="input-field" placeholder="직급/구분 (예: 과장, 스테이션)" />
+          <input type="text" id="addName" class="input-field" placeholder="이름 (선택)" />
+          <input type="text" id="addPhone" class="input-field" placeholder="번호 (예: 2624)" required />
+        </div>
+        <div class="quick-add-footer">
+          <label class="checkbox-label">
+            <input type="checkbox" id="addPinned" />
+            <span>우리병동/응급 핫라인 (초기 화면 고정)</span>
+          </label>
+          <button type="submit" class="btn btn-primary">추가하기</button>
+        </div>
+      </form>
+    </section>
+
+    <!-- 4열 전화번호부 리스트 -->
+    <main class="table-card">
+      <div class="table-scroll">
+        <table>
+          <thead>
+            <tr>
+              <th id="thDept" style="width: 30%;">부서</th>
+              <th id="thRole" style="width: 28%;">직급</th>
+              <th id="thName" style="width: 20%;">이름</th>
+              <th id="thPhone" class="num-col" style="width: 22%;">번호</th>
+              <th id="thAct" class="act-col hidden">관리</th>
+            </tr>
+          </thead>
+          <tbody id="tableBody"></tbody>
+        </table>
+      </div>
+      <div id="emptyBox" class="empty-box hidden">
+        <div id="emptyTitle">표시할 연락처가 없습니다.</div>
+        <div id="emptySub" class="empty-sub">우측 상단 '관리자' 버튼으로 로그인 후 번호를 등록할 수 있습니다.</div>
+      </div>
+    </main>
+  </div>
+
+  <!-- 관리자 비밀번호 인증 모달 -->
+  <div id="authModal" class="modal-backdrop">
+    <div class="modal" style="max-width:400px;">
+      <div class="modal-header">
+        <h2 class="modal-title">관리자 인증</h2>
+        <button type="button" id="closeAuthModalBtn" class="btn btn-sm">닫기</button>
+      </div>
+      <form id="authForm">
+        <div class="modal-body">
+          <div class="modal-desc">
+            연락처 추가·수정·삭제 및 일괄 등록을 위해 관리자 비밀번호를 입력하세요.<br />
+            <span style="color:var(--text-muted); font-size:12px;">• 초기 기본 비밀번호: <strong>1234</strong> (인증 후 '클라우드 설정'에서 변경 가능)</span>
+          </div>
+          <div>
+            <input
+              type="password"
+              id="adminPasswordInput"
+              class="input-field"
+              placeholder="비밀번호 입력"
+              autocomplete="current-password"
+              required
+            />
+            <div id="authErrorMsg" class="error-msg hidden">비밀번호가 일치하지 않습니다.</div>
+          </div>
+        </div>
+        <div class="modal-footer" style="justify-content:flex-end;">
+          <button type="button" id="cancelAuthBtn" class="btn">취소</button>
+          <button type="submit" class="btn btn-primary">관리자 모드 열기</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- 일괄 붙여넣기 모달 -->
+  <div id="pasteModal" class="modal-backdrop">
+    <div class="modal">
+      <div class="modal-header">
+        <h2 class="modal-title">엑셀 / 표 일괄 붙여넣기</h2>
+        <button type="button" id="closePasteModalBtn" class="btn btn-sm">닫기</button>
+      </div>
+      <div class="modal-body">
+        <div class="modal-desc">
+          엑셀, 한글(HWP), PDF 표에서 영역을 드래그해 복사(Ctrl+C)한 뒤 아래 칸에 붙여넣으세요.<br />
+          • <strong>부서 | 직급 | 이름 | 번호</strong> 순서를 자동 인식합니다. (이름이 비어 있거나, 위 줄과 같은 부서라서 부서 칸이 비어 있는 병합 셀도 자동으로 윗줄 부서를 이어받습니다.)
+        </div>
+
+        <textarea
+          id="pasteTextarea"
+          class="paste-area"
+          placeholder="여기에 표 내용을 붙여넣으세요...&#10;예시:&#10;순환기내과	과장	최규영	2624&#10;	과장	최원호	6052&#10;신경과	의무원장	김민기	2579"
+        ></textarea>
+
+        <div style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:8px;">
+          <strong id="previewCountLabel" style="font-size:13px;">미리보기 (0건 인식됨)</strong>
+          <label class="checkbox-label">
+            <input type="checkbox" id="pasteAsPinned" />
+            <span>붙여넣는 항목을 모두 '초기 화면 고정(핫라인)'으로 등록</span>
+          </label>
+        </div>
+
+        <div class="preview-box">
+          <table>
+            <thead>
+              <tr>
+                <th>부서</th>
+                <th>직급</th>
+                <th>이름</th>
+                <th class="num-col">번호</th>
+              </tr>
+            </thead>
+            <tbody id="previewBody">
+              <tr>
+                <td colspan="4" style="text-align:center; color:#94a3b8; padding:20px;">
+                  위 입력창에 데이터를 붙여넣으면 인식 결과가 미리 표시됩니다.
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <span style="font-size:12px; color:var(--text-muted);">기존 고정 핫라인은 유지됩니다.</span>
+        <div style="display:flex; gap:8px;">
+          <button type="button" id="pasteAppendBtn" class="btn">기존 목록에 추가</button>
+          <button type="button" id="pasteReplaceBtn" class="btn btn-primary">전체 전화번호부 교체</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 클라우드 동기화(Firebase) 및 관리자 설정 모달 -->
+  <div id="cloudModal" class="modal-backdrop">
+    <div class="modal" style="max-width:560px;">
+      <div class="modal-header">
+        <h2 class="modal-title">클라우드 실시간 동기화 및 관리자 설정</h2>
+        <button type="button" id="closeCloudModalBtn" class="btn btn-sm">닫기</button>
+      </div>
+      <div class="modal-body">
+        <div class="modal-desc">
+          <strong>여러 PC 실시간 공유 (Firebase Firestore):</strong><br />
+          Firebase 콘솔에서 발급받은 <code>firebaseConfig</code> JSON을 아래에 붙여넣고 저장하면, 병동 PC나 스마트폰 등 어느 기기에서 접속하든 동일한 최신 전화번호부가 실시간으로 동기화됩니다.
+        </div>
+
+        <div>
+          <label style="display:block; font-size:12.5px; font-weight:700; margin-bottom:5px;">
+            Firebase 설정 JSON (apiKey, authDomain, projectId 등)
+          </label>
+          <textarea
+            id="firebaseConfigInput"
+            class="paste-area"
+            style="min-height:110px;"
+            placeholder='{"apiKey": "...", "authDomain": "...", "projectId": "...", "appId": "..."}'
+          ></textarea>
+          <div id="cloudConfigError" class="error-msg hidden"></div>
+          <div style="display:flex; flex-wrap:wrap; gap:8px; margin-top:8px;">
+            <button type="button" id="saveFirebaseConfigBtn" class="btn btn-primary">클라우드 연결 저장</button>
+            <button type="button" id="clearFirebaseConfigBtn" class="btn">로컬 모드로 전환</button>
+          </div>
+        </div>
+
+        <hr style="border:none; border-top:1px solid var(--border);" />
+
+        <div>
+          <label style="display:block; font-size:12.5px; font-weight:700; margin-bottom:5px;">
+            관리자 비밀번호 변경
+          </label>
+          <div style="display:flex; gap:8px;">
+            <input type="password" id="newAdminPwInput" class="input-field" placeholder="새 비밀번호 (4자 이상)" />
+            <button type="button" id="changeAdminPwBtn" class="btn">비밀번호 변경</button>
+          </div>
+          <div id="pwChangeStatus" class="error-msg hidden" style="color:var(--success);"></div>
+        </div>
+
+        <hr style="border:none; border-top:1px solid var(--border);" />
+
+        <div style="display:flex; align-items:center; justify-content:space-between; gap:10px;">
+          <div>
+            <div style="font-size:13px; font-weight:600;">기본 예시 데이터로 초기화</div>
+            <div style="font-size:12px; color:var(--text-muted);">현재 데이터를 초기 샘플(우리병동·순환기내과·신경과 등)로 되돌립니다.</div>
+          </div>
+          <button type="button" id="restoreSampleBtn" class="btn btn-danger">예시 복원</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script type="module">
+    import { initializeApp, getApps, deleteApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+    import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+    import {
+      getFirestore,
+      doc,
+      setDoc,
+      getDoc,
+      onSnapshot
+    } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+    (function () {
+      const STORAGE_KEY = 'ward_phonebook_v3';
+      const ADMIN_PW_KEY = 'ward_phonebook_admin_pw_v1';
+      const FB_CONFIG_KEY = 'ward_phonebook_fb_config_v1';
+      const DEFAULT_ADMIN_PW = '1234';
+
+      // 초기 예시 데이터 (Tier 1: 우리병동/응급 핫라인 + Tier 2: 전체 전화번호부)
+      const DEFAULT_CONTACTS = [
+        { id: 'p1', dept: '우리병동', role: '간호스테이션', name: '', phone: '3201', pinned: true },
+        { id: 'p2', dept: '우리병동', role: '처치실', name: '', phone: '3202', pinned: true },
+        { id: 'p3', dept: '응급핫라인', role: '심폐소생팀(CPR)', name: '', phone: '1119', pinned: true },
+        { id: 'p4', dept: '응급실(ER)', role: '원내 핫라인', name: '', phone: '2119', pinned: true },
+        { id: 'p5', dept: '당직실', role: '당직의 호출', name: '', phone: '2500', pinned: true },
+        { id: 'd1', dept: '순환기내과', role: '과장', name: '염성진', phone: '', pinned: false },
+        { id: 'd2', dept: '순환기내과', role: '과장', name: '최규영', phone: '2624', pinned: false },
+        { id: 'd3', dept: '순환기내과', role: '과장', name: '최원호', phone: '6052', pinned: false },
+        { id: 'd4', dept: '신경과', role: '의무원장', name: '김민기', phone: '2579', pinned: false },
+        { id: 'd5', dept: '신경과', role: '의무부원장', name: '정재면', phone: '6028', pinned: false },
+        { id: 'd6', dept: '신경과', role: '과장', name: '류창환', phone: '2623', pinned: false },
+        { id: 'd7', dept: '신경과', role: '과장', name: '조소영', phone: '6043', pinned: false }
+      ];
+
+      const CHOSUNG = [
+        'ㄱ', 'ㄲ', 'ㄴ', 'ㄷ', 'ㄸ', 'ㄹ', 'ㅁ', 'ㅂ', 'ㅃ',
+        'ㅅ', 'ㅆ', 'ㅇ', 'ㅈ', 'ㅉ', 'ㅊ', 'ㅋ', 'ㅌ', 'ㅍ', 'ㅎ'
+      ];
+
+      let contacts = [];
+      let query = '';
+      let isAdmin = false;
+      let editingId = null;
+      let parsedPreviewRows = [];
+
+      // Firebase 상태
+      let fbApp = null;
+      let fbDb = null;
+      let fbAuth = null;
+      let fbUser = null;
+      let fbUnsubscribe = null;
+      let isCloudConnected = false;
+      let cloudAdminPassword = null;
+
+      const appId = typeof __app_id !== 'undefined' ? __app_id : 'hospital-phonebook-default';
+
+      // DOM 참조
+      const els = {
+        viewBadge: document.getElementById('viewBadge'),
+        syncStatusPill: document.getElementById('syncStatusPill'),
+        syncStatusText: document.getElementById('syncStatusText'),
+        adminControls: document.getElementById('adminControls'),
+        adminToggleBtn: document.getElementById('adminToggleBtn'),
+        countInfo: document.getElementById('countInfo'),
+        guideInfo: document.getElementById('guideInfo'),
+        searchInput: document.getElementById('searchInput'),
+        clearSearchBtn: document.getElementById('clearSearchBtn'),
+        kbdHint: document.getElementById('kbdHint'),
+        thDept: document.getElementById('thDept'),
+        thRole: document.getElementById('thRole'),
+        thName: document.getElementById('thName'),
+        thPhone: document.getElementById('thPhone'),
+        thAct: document.getElementById('thAct'),
+        tableBody: document.getElementById('tableBody'),
+        emptyBox: document.getElementById('emptyBox'),
+        emptyTitle: document.getElementById('emptyTitle'),
+        emptySub: document.getElementById('emptySub'),
+        // 인증 모달
+        authModal: document.getElementById('authModal'),
+        closeAuthModalBtn: document.getElementById('closeAuthModalBtn'),
+        cancelAuthBtn: document.getElementById('cancelAuthBtn'),
+        authForm: document.getElementById('authForm'),
+        adminPasswordInput: document.getElementById('adminPasswordInput'),
+        authErrorMsg: document.getElementById('authErrorMsg'),
+        // 빠른 추가
+        toggleAddBtn: document.getElementById('toggleAddBtn'),
+        closeAddBtn: document.getElementById('closeAddBtn'),
+        quickAddPanel: document.getElementById('quickAddPanel'),
+        quickAddForm: document.getElementById('quickAddForm'),
+        addDept: document.getElementById('addDept'),
+        addRole: document.getElementById('addRole'),
+        addName: document.getElementById('addName'),
+        addPhone: document.getElementById('addPhone'),
+        addPinned: document.getElementById('addPinned'),
+        // 일괄 붙여넣기 모달
+        openPasteModalBtn: document.getElementById('openPasteModalBtn'),
+        closePasteModalBtn: document.getElementById('closePasteModalBtn'),
+        pasteModal: document.getElementById('pasteModal'),
+        pasteTextarea: document.getElementById('pasteTextarea'),
+        pasteAsPinned: document.getElementById('pasteAsPinned'),
+        previewCountLabel: document.getElementById('previewCountLabel'),
+        previewBody: document.getElementById('previewBody'),
+        pasteAppendBtn: document.getElementById('pasteAppendBtn'),
+        pasteReplaceBtn: document.getElementById('pasteReplaceBtn'),
+        // 클라우드/설정 모달
+        openCloudModalBtn: document.getElementById('openCloudModalBtn'),
+        closeCloudModalBtn: document.getElementById('closeCloudModalBtn'),
+        cloudModal: document.getElementById('cloudModal'),
+        firebaseConfigInput: document.getElementById('firebaseConfigInput'),
+        cloudConfigError: document.getElementById('cloudConfigError'),
+        saveFirebaseConfigBtn: document.getElementById('saveFirebaseConfigBtn'),
+        clearFirebaseConfigBtn: document.getElementById('clearFirebaseConfigBtn'),
+        newAdminPwInput: document.getElementById('newAdminPwInput'),
+        changeAdminPwBtn: document.getElementById('changeAdminPwBtn'),
+        pwChangeStatus: document.getElementById('pwChangeStatus'),
+        restoreSampleBtn: document.getElementById('restoreSampleBtn')
+      };
+
+      function uid() {
+        return 'id_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 7);
+      }
+
+      function escapeHtml(str) {
+        return String(str || '')
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+      }
+
+      function getEffectiveAdminPassword() {
+        if (cloudAdminPassword) return cloudAdminPassword;
+        try {
+          return localStorage.getItem(ADMIN_PW_KEY) || DEFAULT_ADMIN_PW;
+        } catch (e) {
+          return DEFAULT_ADMIN_PW;
+        }
+      }
+
+      function setSyncPill(online, label) {
+        isCloudConnected = online;
+        els.syncStatusPill.classList.toggle('online', online);
+        els.syncStatusText.textContent = label;
+      }
+
+      function saveLocalFallback() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(contacts));
+        } catch (e) {
+          console.warn('로컬 백업 실패:', e);
+        }
+      }
+
+      function loadLocalFallback() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            if (Array.isArray(parsed)) {
+              contacts = parsed;
+              return;
+            }
+          }
+        } catch (e) {
+          console.warn('로컬 불러오기 실패:', e);
+        }
+        contacts = DEFAULT_CONTACTS.map((item) => ({ ...item }));
+        saveLocalFallback();
+      }
+
+      // 공용 데이터 문서 경로 (/artifacts/{appId}/public/data/phonebook/directory)
+      function getDirectoryDocRef() {
+        return doc(fbDb, 'artifacts', appId, 'public', 'data', 'phonebook', 'directory');
+      }
+
+      async function saveContacts() {
+        saveLocalFallback();
+        if (fbDb && fbUser) {
+          try {
+            await setDoc(
+              getDirectoryDocRef(),
+              {
+                items: contacts,
+                adminPassword: getEffectiveAdminPassword(),
+                updatedAt: Date.now()
+              },
+              { merge: true }
+            );
+          } catch (err) {
+            console.error('클라우드 저장 오류:', err);
+            setSyncPill(false, '저장 재시도 필요');
+          }
+        }
+      }
+
+      function resolveFirebaseConfig() {
+        // 1순위: 환경 변수(__firebase_config)
+        if (typeof __firebase_config !== 'undefined' && __firebase_config) {
+          try {
+            const cfg = typeof __firebase_config === 'string' ? JSON.parse(__firebase_config) : __firebase_config;
+            if (cfg && cfg.apiKey && cfg.projectId) return cfg;
+          } catch (e) {
+            console.warn('기본 Firebase 설정 파싱 실패:', e);
+          }
+        }
+        // 2순위: 브라우저에 저장된 사용자 설정
+        try {
+          const saved = localStorage.getItem(FB_CONFIG_KEY);
+          if (saved) {
+            const cfg = JSON.parse(saved);
+            if (cfg && cfg.apiKey && cfg.projectId) return cfg;
+          }
+        } catch (e) {
+          console.warn('저장된 Firebase 설정 읽기 실패:', e);
+        }
+        return null;
+      }
+
+      async function initFirebaseSync(customConfig = null) {
+        if (fbUnsubscribe) {
+          fbUnsubscribe();
+          fbUnsubscribe = null;
+        }
+
+        const config = customConfig || resolveFirebaseConfig();
+        if (!config) {
+          setSyncPill(false, '로컬 모드');
+          return false;
+        }
+
+        setSyncPill(false, '클라우드 연결 중...');
+
+        try {
+          // 기존 앱 인스턴스 정리 후 초기화
+          const existing = getApps();
+          for (const appInstance of existing) {
+            await deleteApp(appInstance);
+          }
+
+          fbApp = initializeApp(config);
+          fbAuth = getAuth(fbApp);
+          fbDb = getFirestore(fbApp);
+
+          // RULE 3: Auth 먼저 완료 후 Firestore 접근
+          if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+            await signInWithCustomToken(fbAuth, __initial_auth_token);
+          } else {
+            await signInAnonymously(fbAuth);
+          }
+
+          fbUser = fbAuth.currentUser;
+          if (!fbUser) {
+            setSyncPill(false, '인증 실패 (로컬)');
+            return false;
+          }
+
+          const dirRef = getDirectoryDocRef();
+
+          // 최초 연결 시 클라우드 문서가 비어 있으면 현재 로컬/기본 데이터로 초기화
+          const initialSnap = await getDoc(dirRef);
+          if (!initialSnap.exists()) {
+            await setDoc(dirRef, {
+              items: contacts,
+              adminPassword: getEffectiveAdminPassword(),
+              updatedAt: Date.now()
+            });
+          }
+
+          // 실시간 동기화 리스너 (에러 콜백 필수 포함)
+          fbUnsubscribe = onSnapshot(
+            dirRef,
+            (snapshot) => {
+              setSyncPill(true, '실시간 동기화 중');
+              if (snapshot.exists()) {
+                const data = snapshot.data();
+                if (Array.isArray(data.items)) {
+                  contacts = data.items;
+                  saveLocalFallback();
+                }
+                if (typeof data.adminPassword === 'string' && data.adminPassword.length >= 4) {
+                  cloudAdminPassword = data.adminPassword;
+                  try {
+                    localStorage.setItem(ADMIN_PW_KEY, cloudAdminPassword);
+                  } catch (e) {}
+                }
+                render();
+              }
+            },
+            (error) => {
+              console.error('Firestore 실시간 동기화 오류:', error);
+              setSyncPill(false, '동기화 오류 (로컬)');
+            }
+          );
+
+          return true;
+        } catch (err) {
+          console.error('Firebase 초기화 오류:', err);
+          fbDb = null;
+          fbUser = null;
+          setSyncPill(false, '연결 실패 (로컬)');
+          return false;
+        }
+      }
+
+      // 일반 조회 모드 / 관리자 모드 전환
+      function setAdminMode(nextAdmin) {
+        isAdmin = Boolean(nextAdmin);
+        document.body.classList.toggle('is-admin', isAdmin);
+
+        if (isAdmin) {
+          els.adminControls.classList.remove('hidden');
+          els.adminToggleBtn.textContent = '관리 종료';
+          els.adminToggleBtn.classList.add('btn-admin-active');
+          els.thAct.classList.remove('hidden');
+          els.thDept.style.width = '27%';
+          els.thRole.style.width = '25%';
+          els.thName.style.width = '18%';
+          els.thPhone.style.width = '18%';
+        } else {
+          editingId = null;
+          els.quickAddPanel.classList.remove('open');
+          els.adminControls.classList.add('hidden');
+          els.adminToggleBtn.textContent = '관리자';
+          els.adminToggleBtn.classList.remove('btn-admin-active');
+          els.thAct.classList.add('hidden');
+          els.thDept.style.width = '30%';
+          els.thRole.style.width = '28%';
+          els.thName.style.width = '20%';
+          els.thPhone.style.width = '22%';
+        }
+        render();
+      }
+
+      // 초성 추출
+      function toChosung(str) {
+        let out = '';
+        for (let i = 0; i < str.length; i++) {
+          const code = str.charCodeAt(i) - 0xac00;
+          if (code >= 0 && code <= 11171) {
+            out += CHOSUNG[Math.floor(code / 588)];
+          } else {
+            out += str[i];
+          }
+        }
+        return out;
+      }
+
+      function isChosungOnly(str) {
+        return /^[ㄱ-ㅎ\s]+$/.test(str);
+      }
+
+      function highlight(text, q) {
+        const raw = String(text || '');
+        if (!raw) return '';
+        const trimmed = q.trim();
+        if (!trimmed) return escapeHtml(raw);
+
+        const lowerRaw = raw.toLowerCase();
+        const lowerQ = trimmed.toLowerCase();
+
+        const idx = lowerRaw.indexOf(lowerQ);
+        if (idx !== -1) {
+          return (
+            escapeHtml(raw.slice(0, idx)) +
+            '<mark class="hl">' +
+            escapeHtml(raw.slice(idx, idx + trimmed.length)) +
+            '</mark>' +
+            escapeHtml(raw.slice(idx + trimmed.length))
+          );
+        }
+
+        const cleanQ = lowerQ.replace(/\s+/g, '');
+        if (cleanQ && isChosungOnly(cleanQ)) {
+          const cho = toChosung(lowerRaw);
+          const cIdx = cho.indexOf(cleanQ);
+          if (cIdx !== -1) {
+            return (
+              escapeHtml(raw.slice(0, cIdx)) +
+              '<mark class="hl">' +
+              escapeHtml(raw.slice(cIdx, cIdx + cleanQ.length)) +
+              '</mark>' +
+              escapeHtml(raw.slice(cIdx + cleanQ.length))
+            );
+          }
+        }
+
+        return escapeHtml(raw);
+      }
+
+      function matchScore(field, q) {
+        const raw = String(field || '').toLowerCase();
+        if (!raw) return 0;
+        const lowerQ = q.toLowerCase().trim();
+        if (!lowerQ) return 1;
+
+        if (raw === lowerQ) return 100;
+        if (raw.startsWith(lowerQ)) return 80;
+        if (raw.includes(lowerQ)) return 60;
+
+        const cleanQ = lowerQ.replace(/\s+/g, '');
+        if (cleanQ && isChosungOnly(cleanQ)) {
+          const cho = toChosung(raw);
+          if (cho === cleanQ) return 70;
+          if (cho.startsWith(cleanQ)) return 55;
+          if (cho.includes(cleanQ)) return 40;
+        }
+        return 0;
+      }
+
+      // 테이블 렌더링
+      function render() {
+        const trimmed = query.trim();
+        const isSearching = trimmed.length > 0;
+        const isNumeric = /^\d+$/.test(trimmed);
+
+        const pinnedCount = contacts.filter((c) => c.pinned).length;
+        const totalCount = contacts.length;
+
+        let displayList = [];
+
+        if (!isSearching) {
+          displayList = contacts
+            .filter((c) => c.pinned)
+            .map((item, idx) => ({ item, idx, score: 0 }));
+
+          els.viewBadge.textContent = isAdmin ? '관리자 모드 · 핫라인 고정 목록' : '우리병동 · 응급 핫라인';
+          els.viewBadge.className = isAdmin ? 'badge admin-mode' : 'badge pinned-mode';
+          els.countInfo.textContent = `고정 핫라인 ${displayList.length}건 (전체 ${totalCount}건)`;
+          els.guideInfo.textContent = isAdmin
+            ? '관리자 모드 활성화됨 · 번호를 추가하거나 수정할 수 있습니다'
+            : '검색어를 입력하면 전체 전화번호부에서 검색됩니다';
+          els.clearSearchBtn.classList.add('hidden');
+          els.kbdHint.classList.remove('hidden');
+        } else {
+          contacts.forEach((item, idx) => {
+            const pScore = matchScore(item.phone, trimmed);
+            const dScore = matchScore(item.dept, trimmed);
+            const rScore = matchScore(item.role, trimmed);
+            const nScore = matchScore(item.name, trimmed);
+            const best = Math.max(pScore, dScore, rScore, nScore);
+
+            if (best > 0) {
+              const finalScore = isNumeric && pScore > 0 ? pScore + 1000 : best;
+              displayList.push({ item, idx, score: finalScore });
+            }
+          });
+
+          displayList.sort((a, b) => {
+            if (b.score !== a.score) return b.score - a.score;
+            return a.idx - b.idx;
+          });
+
+          els.viewBadge.textContent = isAdmin ? '관리자 모드 · 전체 검색' : '전체 검색 결과';
+          els.viewBadge.className = isAdmin ? 'badge admin-mode' : 'badge';
+          els.countInfo.textContent = `검색 결과 ${displayList.length}건 (전체 ${totalCount}건)`;
+          els.guideInfo.textContent = `고정 핫라인 ${pinnedCount}건 포함`;
+          els.clearSearchBtn.classList.remove('hidden');
+          els.kbdHint.classList.add('hidden');
+        }
+
+        if (displayList.length === 0) {
+          els.tableBody.innerHTML = '';
+          els.emptyBox.classList.remove('hidden');
+          if (isSearching) {
+            els.emptyTitle.textContent = `'${trimmed}'에 대한 검색 결과가 없습니다.`;
+            els.emptySub.textContent = '부서명, 이름, 초성 또는 내선번호를 다시 확인해 주세요.';
+          } else {
+            els.emptyTitle.textContent = '등록된 우리병동 · 응급 핫라인이 없습니다.';
+            els.emptySub.textContent = isAdmin
+              ? "상단 '+ 번호 추가'를 눌러 병동 번호와 응급 핫라인을 등록해 보세요."
+              : "우측 상단 '관리자' 버튼으로 로그인 후 번호를 등록할 수 있습니다.";
+          }
+          return;
+        }
+
+        els.emptyBox.classList.add('hidden');
+
+        els.tableBody.innerHTML = displayList
+          .map(({ item }) => {
+            if (isAdmin && editingId === item.id) {
+              return `
+                <tr class="edit-row" data-id="${escapeHtml(item.id)}">
+                  <td><input type="text" class="edit-input" data-field="dept" value="${escapeHtml(item.dept)}" placeholder="부서" /></td>
+                  <td><input type="text" class="edit-input" data-field="role" value="${escapeHtml(item.role)}" placeholder="직급" /></td>
+                  <td><input type="text" class="edit-input" data-field="name" value="${escapeHtml(item.name)}" placeholder="이름" /></td>
+                  <td><input type="text" class="edit-input phone-edit" data-field="phone" value="${escapeHtml(item.phone)}" placeholder="번호" /></td>
+                  <td class="col-actions">
+                    <button type="button" class="btn btn-primary btn-sm" data-action="save-edit">저장</button>
+                    <button type="button" class="btn btn-sm" data-action="cancel-edit">취소</button>
+                  </td>
+                </tr>
+              `;
+            }
+
+            const deptHtml = highlight(item.dept, trimmed);
+            const roleHtml = highlight(item.role, trimmed);
+            const nameHtml = item.name ? highlight(item.name, trimmed) : '';
+            const phoneHtml = item.phone ? highlight(item.phone, trimmed) : '';
+
+            const adminCellHtml = isAdmin
+              ? `
+                <td class="col-actions">
+                  <div class="row-actions">
+                    <button
+                      type="button"
+                      class="icon-btn ${item.pinned ? 'pinned' : ''}"
+                      data-action="toggle-pin"
+                      title="${item.pinned ? '초기 화면 고정 해제' : '초기 화면(핫라인)에 고정'}"
+                    >${item.pinned ? '★' : '☆'}</button>
+                    <button type="button" class="icon-btn" data-action="edit" title="수정">수정</button>
+                    <button type="button" class="icon-btn del" data-action="delete" title="삭제">삭제</button>
+                  </div>
+                </td>
+              `
+              : '';
+
+            return `
+              <tr class="${item.pinned ? 'is-pinned' : ''}" data-id="${escapeHtml(item.id)}">
+                <td class="col-dept">
+                  ${item.pinned ? '<span class="pin-dot" title="초기 화면 고정 핫라인">★</span>' : ''}${deptHtml}
+                </td>
+                <td class="col-role">${roleHtml}</td>
+                <td class="col-name">${nameHtml}</td>
+                <td class="col-phone">
+                  <span class="phone-text">${phoneHtml}</span>
+                </td>
+                ${adminCellHtml}
+              </tr>
+            `;
+          })
+          .join('');
+      }
+
+      // 관리자 토글 및 비밀번호 인증
+      els.adminToggleBtn.addEventListener('click', () => {
+        if (isAdmin) {
+          setAdminMode(false);
+          els.searchInput.focus();
+        } else {
+          els.adminPasswordInput.value = '';
+          els.authErrorMsg.classList.add('hidden');
+          els.authModal.classList.add('open');
+          setTimeout(() => els.adminPasswordInput.focus(), 30);
+        }
+      });
+
+      function closeAuthModal() {
+        els.authModal.classList.remove('open');
+      }
+
+      els.closeAuthModalBtn.addEventListener('click', closeAuthModal);
+      els.cancelAuthBtn.addEventListener('click', closeAuthModal);
+
+      els.authForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const entered = els.adminPasswordInput.value.trim();
+        if (entered === getEffectiveAdminPassword()) {
+          closeAuthModal();
+          setAdminMode(true);
+        } else {
+          els.authErrorMsg.classList.remove('hidden');
+          els.adminPasswordInput.select();
+        }
+      });
+
+      // 행 액션 이벤트 위임 (관리자 전용)
+      els.tableBody.addEventListener('click', async (e) => {
+        if (!isAdmin) return;
+        const btn = e.target.closest('button[data-action]');
+        if (!btn) return;
+        const tr = btn.closest('tr[data-id]');
+        if (!tr) return;
+
+        const id = tr.getAttribute('data-id');
+        const action = btn.getAttribute('data-action');
+        const idx = contacts.findIndex((c) => c.id === id);
+        if (idx === -1) return;
+
+        if (action === 'toggle-pin') {
+          contacts[idx].pinned = !contacts[idx].pinned;
+          render();
+          await saveContacts();
+        } else if (action === 'edit') {
+          editingId = id;
+          render();
+          const firstInput = els.tableBody.querySelector('tr.edit-row input');
+          if (firstInput) firstInput.focus();
+        } else if (action === 'cancel-edit') {
+          editingId = null;
+          render();
+        } else if (action === 'save-edit') {
+          await commitRowEdit(tr, idx);
+        } else if (action === 'delete') {
+          contacts.splice(idx, 1);
+          if (editingId === id) editingId = null;
+          render();
+          await saveContacts();
+        }
+      });
+
+      els.tableBody.addEventListener('keydown', async (e) => {
+        if (!isAdmin) return;
+        const tr = e.target.closest('tr.edit-row');
+        if (!tr) return;
+        const id = tr.getAttribute('data-id');
+        const idx = contacts.findIndex((c) => c.id === id);
+        if (idx === -1) return;
+
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          await commitRowEdit(tr, idx);
+        } else if (e.key === 'Escape') {
+          e.preventDefault();
+          editingId = null;
+          render();
+        }
+      });
+
+      async function commitRowEdit(tr, idx) {
+        const dept = tr.querySelector('input[data-field="dept"]').value.trim();
+        const role = tr.querySelector('input[data-field="role"]').value.trim();
+        const name = tr.querySelector('input[data-field="name"]').value.trim();
+        const phone = tr.querySelector('input[data-field="phone"]').value.trim();
+
+        if (!dept && !role && !phone) return;
+
+        contacts[idx] = {
+          ...contacts[idx],
+          dept,
+          role,
+          name,
+          phone
+        };
+        editingId = null;
+        render();
+        await saveContacts();
+      }
+
+      // 빠른 추가 패널 제어
+      els.toggleAddBtn.addEventListener('click', () => {
+        if (!isAdmin) return;
+        const isOpen = els.quickAddPanel.classList.toggle('open');
+        if (isOpen) {
+          els.addPinned.checked = query.trim() === '';
+          els.addDept.focus();
+        }
+      });
+
+      els.closeAddBtn.addEventListener('click', () => {
+        els.quickAddPanel.classList.remove('open');
+      });
+
+      els.quickAddForm.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        if (!isAdmin) return;
+        const dept = els.addDept.value.trim();
+        const role = els.addRole.value.trim();
+        const name = els.addName.value.trim();
+        const phone = els.addPhone.value.trim();
+        const pinned = els.addPinned.checked;
+
+        if (!dept && !phone) return;
+
+        contacts.unshift({
+          id: uid(),
+          dept,
+          role,
+          name,
+          phone,
+          pinned
+        });
+
+        render();
+        await saveContacts();
+
+        els.addDept.value = '';
+        els.addRole.value = '';
+        els.addName.value = '';
+        els.addPhone.value = '';
+        els.addDept.focus();
+      });
+
+      // 엑셀/한글/PDF 표 일괄 붙여넣기 파서
+      function parsePastedTable(rawText) {
+        const lines = rawText
+          .replace(/\r\n/g, '\n')
+          .split('\n')
+          .map((line) => line.replace(/\s+$/, ''))
+          .filter((line) => line.trim().length > 0);
+
+        const results = [];
+        let lastDept = '';
+
+        for (const line of lines) {
+          let cols = line.includes('\t')
+            ? line.split('\t').map((c) => c.trim())
+            : line.trim().split(/\s{2,}/).map((c) => c.trim());
+
+          const joined = cols.join('').replace(/\s+/g, '');
+          if (
+            (joined.includes('부서') || joined.includes('진료과')) &&
+            (joined.includes('직급') || joined.includes('번호') || joined.includes('내선'))
+          ) {
+            continue;
+          }
+
+          let dept = '';
+          let role = '';
+          let name = '';
+          let phone = '';
+
+          if (cols.length >= 4) {
+            dept = cols[0];
+            role = cols[1];
+            name = cols[2];
+            phone = cols.slice(3).join(' ');
+          } else if (cols.length === 3) {
+            if (cols[0] === '') {
+              dept = '';
+              role = cols[1];
+              phone = cols[2];
+            } else if (/^\d[\d\-]*$/.test(cols[2])) {
+              if (
+                lastDept &&
+                (cols[0].includes('과장') ||
+                  cols[0].includes('원장') ||
+                  cols[0].includes('간호') ||
+                  cols[0].includes('선생'))
+              ) {
+                dept = '';
+                role = cols[0];
+                name = cols[1];
+                phone = cols[2];
+              } else {
+                dept = cols[0];
+                role = cols[1];
+                phone = cols[2];
+              }
+            } else {
+              dept = cols[0];
+              role = cols[1];
+              name = cols[2];
+            }
+          } else if (cols.length === 2) {
+            dept = cols[0];
+            phone = cols[1];
+          } else if (cols.length === 1) {
+            const tokens = cols[0].split(/\s+/);
+            if (tokens.length >= 4) {
+              dept = tokens[0];
+              role = tokens[1];
+              name = tokens[2];
+              phone = tokens.slice(3).join(' ');
+            } else if (tokens.length === 3) {
+              dept = tokens[0];
+              role = tokens[1];
+              if (/^\d[\d\-]*$/.test(tokens[2])) phone = tokens[2];
+              else name = tokens[2];
+            } else if (tokens.length === 2) {
+              dept = tokens[0];
+              phone = tokens[1];
+            } else {
+              continue;
+            }
+          }
+
+          if (!dept && lastDept) {
+            dept = lastDept;
+          } else if (dept) {
+            lastDept = dept;
+          }
+
+          if (dept || role || name || phone) {
+            results.push({ dept, role, name, phone });
+          }
+        }
+
+        return results;
+      }
+
+      function updatePastePreview() {
+        parsedPreviewRows = parsePastedTable(els.pasteTextarea.value);
+        els.previewCountLabel.textContent = `미리보기 (${parsedPreviewRows.length}건 인식됨)`;
+
+        if (parsedPreviewRows.length === 0) {
+          els.previewBody.innerHTML = `
+            <tr>
+              <td colspan="4" style="text-align:center; color:#94a3b8; padding:20px;">
+                위 입력창에 데이터를 붙여넣으면 인식 결과가 미리 표시됩니다.
+              </td>
+            </tr>
+          `;
+          return;
+        }
+
+        els.previewBody.innerHTML = parsedPreviewRows
+          .slice(0, 100)
+          .map(
+            (r) => `
+              <tr>
+                <td class="col-dept">${escapeHtml(r.dept)}</td>
+                <td class="col-role">${escapeHtml(r.role)}</td>
+                <td class="col-name">${escapeHtml(r.name)}</td>
+                <td class="col-phone"><span class="phone-text" style="font-size:14px;">${escapeHtml(r.phone)}</span></td>
+              </tr>
+            `
+          )
+          .join('');
+      }
+
+      els.openPasteModalBtn.addEventListener('click', () => {
+        if (!isAdmin) return;
+        els.pasteTextarea.value = '';
+        els.pasteAsPinned.checked = false;
+        updatePastePreview();
+        els.pasteModal.classList.add('open');
+        setTimeout(() => els.pasteTextarea.focus(), 30);
+      });
+
+      els.closePasteModalBtn.addEventListener('click', () => {
+        els.pasteModal.classList.remove('open');
+      });
+
+      els.pasteTextarea.addEventListener('input', updatePastePreview);
+
+      els.pasteAppendBtn.addEventListener('click', async () => {
+        if (!isAdmin || parsedPreviewRows.length === 0) return;
+        const asPinned = els.pasteAsPinned.checked;
+        const newItems = parsedPreviewRows.map((r) => ({
+          id: uid(),
+          dept: r.dept,
+          role: r.role,
+          name: r.name,
+          phone: r.phone,
+          pinned: asPinned
+        }));
+        contacts = contacts.concat(newItems);
+        render();
+        els.pasteModal.classList.remove('open');
+        await saveContacts();
+      });
+
+      els.pasteReplaceBtn.addEventListener('click', async () => {
+        if (!isAdmin || parsedPreviewRows.length === 0) return;
+        const asPinned = els.pasteAsPinned.checked;
+        const keptPinned = contacts.filter((c) => c.pinned);
+        const newItems = parsedPreviewRows.map((r) => ({
+          id: uid(),
+          dept: r.dept,
+          role: r.role,
+          name: r.name,
+          phone: r.phone,
+          pinned: asPinned
+        }));
+        contacts = keptPinned.concat(newItems);
+        render();
+        els.pasteModal.classList.remove('open');
+        await saveContacts();
+      });
+
+      // 클라우드 동기화(Firebase) 및 관리자 비밀번호 설정 모달
+      els.openCloudModalBtn.addEventListener('click', () => {
+        if (!isAdmin) return;
+        els.cloudConfigError.classList.add('hidden');
+        els.pwChangeStatus.classList.add('hidden');
+        els.newAdminPwInput.value = '';
+        try {
+          els.firebaseConfigInput.value = localStorage.getItem(FB_CONFIG_KEY) || '';
+        } catch (e) {
+          els.firebaseConfigInput.value = '';
+        }
+        els.cloudModal.classList.add('open');
+      });
+
+      els.closeCloudModalBtn.addEventListener('click', () => {
+        els.cloudModal.classList.remove('open');
+      });
+
+      els.saveFirebaseConfigBtn.addEventListener('click', async () => {
+        const raw = els.firebaseConfigInput.value.trim();
+        els.cloudConfigError.classList.add('hidden');
+
+        if (!raw) {
+          els.cloudConfigError.textContent = 'Firebase 설정 JSON을 입력해 주세요.';
+          els.cloudConfigError.classList.remove('hidden');
+          return;
+        }
+
+        try {
+          // JS 객체 형태 복사본도 유연하게 처리
+          const normalized = raw
+            .replace(/^\s*(const|let|var)\s+\w+\s*=\s*/, '')
+            .replace(/;\s*$/, '')
+            .replace(/([{,]\s*)([a-zA-Z0-9_]+)\s*:/g, '$1"$2":')
+            .replace(/'/g, '"');
+
+          const parsed = JSON.parse(normalized);
+          if (!parsed.apiKey || !parsed.projectId) {
+            throw new Error('apiKey와 projectId 필드가 필요합니다.');
+          }
+
+          localStorage.setItem(FB_CONFIG_KEY, JSON.stringify(parsed, null, 2));
+          const ok = await initFirebaseSync(parsed);
+          if (ok) {
+            els.cloudModal.classList.remove('open');
+          } else {
+            els.cloudConfigError.textContent = '연결에 실패했습니다. apiKey 및 Firestore 규칙(인증 허용)을 확인해 주세요.';
+            els.cloudConfigError.classList.remove('hidden');
+          }
+        } catch (err) {
+          els.cloudConfigError.textContent = 'JSON 형식이 올바르지 않습니다: ' + err.message;
+          els.cloudConfigError.classList.remove('hidden');
+        }
+      });
+
+      els.clearFirebaseConfigBtn.addEventListener('click', async () => {
+        try {
+          localStorage.removeItem(FB_CONFIG_KEY);
+        } catch (e) {}
+        if (fbUnsubscribe) {
+          fbUnsubscribe();
+          fbUnsubscribe = null;
+        }
+        fbDb = null;
+        fbUser = null;
+        setSyncPill(false, '로컬 모드');
+        els.firebaseConfigInput.value = '';
+        els.cloudConfigError.classList.add('hidden');
+      });
+
+      els.changeAdminPwBtn.addEventListener('click', async () => {
+        const nextPw = els.newAdminPwInput.value.trim();
+        els.pwChangeStatus.classList.remove('hidden');
+        if (nextPw.length < 4) {
+          els.pwChangeStatus.style.color = 'var(--danger)';
+          els.pwChangeStatus.textContent = '비밀번호는 4자 이상 입력해 주세요.';
+          return;
+        }
+        cloudAdminPassword = nextPw;
+        try {
+          localStorage.setItem(ADMIN_PW_KEY, nextPw);
+        } catch (e) {}
+        await saveContacts();
+        els.newAdminPwInput.value = '';
+        els.pwChangeStatus.style.color = 'var(--success)';
+        els.pwChangeStatus.textContent = '관리자 비밀번호가 변경되었습니다.';
+      });
+
+      els.restoreSampleBtn.addEventListener('click', async () => {
+        if (!isAdmin) return;
+        contacts = DEFAULT_CONTACTS.map((item) => ({ ...item }));
+        editingId = null;
+        query = '';
+        els.searchInput.value = '';
+        render();
+        els.cloudModal.classList.remove('open');
+        await saveContacts();
+      });
+
+      // 모달 바깥 클릭 시 닫기
+      [els.authModal, els.pasteModal, els.cloudModal].forEach((backdrop) => {
+        backdrop.addEventListener('click', (e) => {
+          if (e.target === backdrop) backdrop.classList.remove('open');
+        });
+      });
+
+      // 검색 이벤트 및 단축키
+      els.searchInput.addEventListener('input', (e) => {
+        query = e.target.value;
+        render();
+      });
+
+      els.clearSearchBtn.addEventListener('click', () => {
+        query = '';
+        els.searchInput.value = '';
+        render();
+        els.searchInput.focus();
+      });
+
+      document.addEventListener('keydown', (e) => {
+        const tag = document.activeElement && document.activeElement.tagName;
+        const isTyping = tag === 'INPUT' || tag === 'TEXTAREA';
+
+        if (e.key === '/' && !isTyping) {
+          e.preventDefault();
+          els.searchInput.focus();
+          els.searchInput.select();
+        } else if (e.key === 'Escape') {
+          if (els.authModal.classList.contains('open')) {
+            els.authModal.classList.remove('open');
+          } else if (els.pasteModal.classList.contains('open')) {
+            els.pasteModal.classList.remove('open');
+          } else if (els.cloudModal.classList.contains('open')) {
+            els.cloudModal.classList.remove('open');
+          } else if (document.activeElement === els.searchInput && query) {
+            query = '';
+            els.searchInput.value = '';
+            render();
+          }
+        }
+      });
+
+      // 초기 실행: 즉시 로컬/예시 데이터 렌더링 후 클라우드 연결 시도
+      loadLocalFallback();
+      setAdminMode(false);
+      setTimeout(() => els.searchInput.focus(), 20);
+      initFirebaseSync();
+    })();
+  </script>
+</body>
+</html>
